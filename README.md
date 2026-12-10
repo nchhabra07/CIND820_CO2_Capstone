@@ -143,14 +143,18 @@ Target years:
 - Validation: 2016–2018
 - Test: 2019–2021
 
-Random train/test shuffling is not used because the task is a time-ordered forecasting problem.
+Random train/test shuffling is not used because the task is a time-ordered forecasting problem. The final test was excluded from model fitting and the six-window model-selection comparisons, but persistence test performance was inspected earlier in Notebook 02; the test was therefore not completely uninspected throughout development.
 
-### Models
-- Persistence baseline
-- Linear Regression
-- Random Forest Regression
-- Gradient Boosting Regression
-- Ridge Regression as a robustness/sensitivity check
+### Models and experimental roles
+The primary comparison contains four forecasting approaches:
+- **Persistence baseline:** a fixed, naïve forecasting rule, not a fitted machine-learning model. For entity-year t, the prediction for t+1 is the observed `Total_lag1` value. No model fitting or parameter estimation is required. It provides a common benchmark for testing incremental forecasting value.
+- **Linear Regression (LR):** ordinary least squares; the selected primary learned champion.
+- **Random Forest (RF) Regression:** an ensemble of randomized decision trees whose predictions are averaged.
+- **Gradient Boosting (GB) Regression:** sequential trees that improve the current model.
+
+Ridge Regression is a separate robustness/sensitivity experiment, not part of the initial four-model comparison. Notebook 02 fits a training-only `StandardScaler` and `Ridge` pipeline for alpha values 0.1, 1, 10 and 100 across six expanding validation windows (24 fits), and separately fits alpha 10 for coefficient inspection. Ridge was not scored on the reserved final test.
+
+For the computational-efficiency table, persistence training time and prediction time were manually set to 0.0; no fitting is required, but extracting predictions still takes some computation. Only the three learned primary models were explicitly timed.
 
 ### Evaluation metrics
 - Mean Absolute Error (MAE)
@@ -175,6 +179,19 @@ An important qualification is that persistence had the smaller individual absolu
 - Components-only and combined feature sets have similar average validation performance.
 - Ridge regularization provides only modest changes and is treated as a robustness check rather than a replacement champion.
 - Results vary across historical validation windows, supporting the use of repeated chronological evaluation.
+
+### Conclusion
+The historical emissions-only design supports useful one-year-ahead forecasts for the tested pooled absolute-error objective. Persistence was strongest during initial validation; Linear Regression had the lowest mean MAE (5.590 MtCO₂) among the four primary approaches across six expanding validation windows. The final test showed aggregate gains over persistence, although persistence was closer for most individual observations. The advantage of Linear Regression was concentrated in reducing some large misses among high emitters. Overlapping predictors, scale heterogeneity, the 2020 forecasting difficulty and the limited data horizon constrain interpretation. Ridge showed modest validation improvements, but its final-test performance and formal statistical superiority were not established. The framework is a transparent monitoring benchmark, not a causal policy model.
+
+### Proposed follow-up research (not yet implemented)
+With additional time, the next phase would prioritize the following steps:
+1. **Refresh the dataset and preserve a new independent test.** Archive the original release, audit a newer official Global Carbon Project dataset, rebuild the one-year-ahead panel and isolate a later target period before fixing model choices. Where available, use historical data vintages to account for release delays and revisions.
+2. **Investigate annual changes and independent predictors.** Analyze within-entity changes in Total and source emissions to address RQ1 more directly; join candidate GDP, population, industrial production, energy mix and price indicators by harmonized entity/year. Use only information available at the forecast origin and fit preprocessing inside training windows. Compare feature sets on identical observations.
+3. **Compare regularized and scale-aware forecasts.** Include persistence, ordinary LR and Ridge in a prespecified selection protocol; tune Ridge on development windows and test grouped or hybrid models based on historical emissions scale or volatility, never actual future targets.
+4. **Improve evaluation and uncertainty assessment.** Report pooled and per-entity errors, median errors, win rates and suitable scale-normalized metrics such as MASE with training-only denominators and safeguards for zeros. If enough years are available, use a dependence-aware paired forecast-loss comparison and confidence intervals.
+5. **Test shock resilience and operational reproducibility.** Monitor drift and recalibration, calibrate and evaluate prediction intervals chronologically, modularize the expanded evaluation, pin dependencies and test clean-environment execution. Explore a dashboard with baseline comparisons, uncertainty and error alerts.
+
+These are proposed extensions only. The present notebooks, original dataset, saved outputs and reported experimental results remain unchanged.
 
 ### Environment
 Recommended:
